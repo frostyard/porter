@@ -1,7 +1,7 @@
 package service
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"path/filepath"
 	"testing"
 
@@ -32,6 +32,9 @@ func TestEmptyTurnLists(t *testing.T) {
 			result, err := query()
 			if err != nil {
 				t.Fatal(err)
+			}
+			if result.Turns == nil {
+				t.Fatal("Turns is nil, want an empty slice")
 			}
 			payload, err := json.Marshal(result)
 			if err != nil {
