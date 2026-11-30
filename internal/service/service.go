@@ -121,6 +121,13 @@ func (s *Thread) broadcast(name string, data any) {
 	}
 }
 
+func turnList(turns []api.Turn, more bool) *api.TurnList {
+	if turns == nil {
+		turns = []api.Turn{}
+	}
+	return &api.TurnList{Turns: turns, More: more}
+}
+
 // List implements thread.list.
 func (s *Thread) List(ctx context.Context, p *api.ThreadListParams) (*api.TurnList, error) {
 	limit := int(p.Limit)
@@ -134,10 +141,7 @@ func (s *Thread) List(ctx context.Context, p *api.ThreadListParams) (*api.TurnLi
 	if err != nil {
 		return nil, err
 	}
-	if ts == nil {
-		ts = []api.Turn{}
-	}
-	return &api.TurnList{Turns: ts, More: more}, nil
+	return turnList(ts, more), nil
 }
 
 // Search implements thread.search.
@@ -153,10 +157,7 @@ func (s *Thread) Search(ctx context.Context, p *api.ThreadSearchParams) (*api.Tu
 	if err != nil {
 		return nil, err
 	}
-	if ts == nil {
-		ts = []api.Turn{}
-	}
-	return &api.TurnList{Turns: ts}, nil
+	return turnList(ts, false), nil
 }
 
 // Send implements thread.send: it stores the owner's turn and an
@@ -245,10 +246,7 @@ func (s *Thread) Pending(ctx context.Context, _ *api.ThreadPendingParams) (*api.
 	if err != nil {
 		return nil, err
 	}
-	if ts == nil {
-		ts = []api.Turn{}
-	}
-	return &api.TurnList{Turns: ts}, nil
+	return turnList(ts, false), nil
 }
 
 // EmitActivity sends an Activity entry to every subscribed connection.
