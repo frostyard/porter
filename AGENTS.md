@@ -26,7 +26,7 @@ the GitHub manager, is parked until that app exists. Phases 2 and 3 are
 done (2026-11-13), closed on the code, test and host evidence. v0.3.0
 (`1f7185f`) is deployed on lodge's host (2026-11-15), from its release
 `.deb`; the roadmap's Deployments table records each deploy. porterd is on lodge's kit `v0.6.0`, and the web bundle on `@frostyard/lodge-client`
-`client/v0.3.2` and `@frostyard/lodge-ui` `ui/v0.7.0`. ADRs 0001 to
+`client/v0.3.2` and `@frostyard/frostui` `suite/v0.8.0`. ADRs 0001 to
 0006 and 0008 are Accepted (Brian, 2026-10-23 and 2026-11-14). ADR-0007 is
 superseded by ADR-0008. The design doc and the routines spec are
 Proposed.
@@ -58,7 +58,7 @@ repositories do, read their file.
 - `internal/links`: the links in text that Porter writes into the vault.
 - `internal/config`: `/etc/porter/porter.json` and the state directory.
 - `web/`: the companion and the full app (the thread, cards, Activity and
-  Approvals), on `@frostyard/lodge-client` and `@frostyard/lodge-ui`.
+  Approvals), on `@frostyard/lodge-client` and `@frostyard/frostui`.
 - `packaging/lodge`: the manifest, the socket and service units, the system
   user, and `stage.sh`. `stage.sh` writes only under `usr/` (core ADR-0058);
   `internal/packagecheck` tests the staged tree and its units. `make deb`
@@ -100,9 +100,10 @@ repositories do, read their file.
   tags `svu next` and pushes the tag.
 - Internal dependencies: `github.com/frostyard/lodge/kit` `v0.6.0` in
   `go.mod` (packages `inference`, `jsonrpc`, `lodgeapp`, `manifest`,
-  `kittest`, `rpctest`); `@frostyard/lodge-client` `client/v0.3.2` and
-  `@frostyard/lodge-ui` `ui/v0.7.0`, as `github:frostyard/lodge` tags in
-  `web/package.json`. `mise.toml`, the scripts, the packaging files and the
+  `kittest`, `rpctest`); `@frostyard/lodge-client` `client/v0.3.2` as a
+  `github:frostyard/lodge` tag, and `@frostyard/frostui` `suite/v0.8.0` as
+  a `github:frostyard/frostui` tag, in `web/package.json`. `mise.toml`,
+  the scripts, the packaging files and the
   workflows pin no other frostyard or bketelsen module.
 - Users: lodge hosts Porter as an app, and Porter calls the MCP endpoints
   of other apps. Other consumers are not stated.

@@ -7,8 +7,8 @@
 #
 # The npm entry updates the web bundle; its lockfile builds and tests in the
 # nsl machine (make web-check), as CI does. Its git dependencies
-# @frostyard/lodge-client and @frostyard/lodge-ui are lodge tags, so an
-# update there is a lodge release.
+# @frostyard/lodge-client and @frostyard/frostui are lodge and frostui tags,
+# so an update there is a release of one of those.
 #
 # The commit prefix is build (or ci): svu reads it as a patch, not a feature.
 version: 2

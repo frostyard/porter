@@ -97,8 +97,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       # pnpm comes from corepack, pinned with its hash by web/package.json.
       # The bundle's git dependencies, @frostyard/lodge-client and
-      # @frostyard/lodge-ui, are in the public frostyard/lodge repository,
-      # so no token is needed.
+      # @frostyard/frostui, come from the public frostyard/lodge and
+      # frostyard/frostui repositories, so no token is needed.
       - run: corepack enable
       - name: Typecheck and Vitest
         run: make web-check IN_NSL='sh -c'
