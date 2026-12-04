@@ -1,11 +1,11 @@
 /* Porter's chat. Mobile first: the companion's sheet can be 360 px wide and
    its panel about 400; the full app is wider. The look comes from
-   @frostyard/lodge-ui (lodge ADR-0018): its tokens, its base layer and
+   @frostyard/frostui (lodge ADR-0018): its tokens, its base layer and
    Inter. Nothing is remote. The theme is lodge's (data-theme on the root),
    which the package's tokens read. */
-@import "@frostyard/lodge-ui/fonts.css";
-@import "@frostyard/lodge-ui/tokens.css";
-@import "@frostyard/lodge-ui/base.css";
+@import "@frostyard/frostui/fonts.css";
+@import "@frostyard/frostui/tokens.css";
+@import "@frostyard/frostui/base.css";
 
 :root {
   /* The shared tokens, under Porter's own names. --accent needs no alias:
