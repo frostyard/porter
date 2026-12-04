@@ -121,6 +121,21 @@ func (s *Thread) broadcast(name string, data any) {
 	}
 }
 
+// pageLimit is the page size the thread and activity lists take: 0 is
+// 50, 1 to 200 is taken as asked, and anything else is invalid params. The
+// int64 is converted first, so a value outside int's range wraps as it did
+// when each handler made the check itself.
+func pageLimit(limit int64) (int, error) {
+	n := int(limit)
+	switch {
+	case n == 0:
+		return 50, nil
+	case n < 1 || n > 200:
+		return 0, api.Errorf(api.CodeInvalidParams, "limit must be 1 to 200")
+	}
+	return n, nil
+}
+
 func turnList(turns []api.Turn, more bool) *api.TurnList {
 	if turns == nil {
 		turns = []api.Turn{}
@@ -130,12 +145,9 @@ func turnList(turns []api.Turn, more bool) *api.TurnList {
 
 // List implements thread.list.
 func (s *Thread) List(ctx context.Context, p *api.ThreadListParams) (*api.TurnList, error) {
-	limit := int(p.Limit)
-	switch {
-	case limit == 0:
-		limit = 50
-	case limit < 1 || limit > 200:
-		return nil, api.Errorf(api.CodeInvalidParams, "limit must be 1 to 200")
+	limit, err := pageLimit(p.Limit)
+	if err != nil {
+		return nil, err
 	}
 	ts, more, err := s.store.List(ctx, p.Before, limit)
 	if err != nil {

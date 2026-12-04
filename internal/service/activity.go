@@ -26,12 +26,9 @@ func NewActivity(store *thread.Store, routines func(context.Context) ([]api.Rout
 
 // List implements activity.list.
 func (s *Activity) List(ctx context.Context, p *api.ActivityListParams) (*api.EntryList, error) {
-	limit := int(p.Limit)
-	switch {
-	case limit == 0:
-		limit = 50
-	case limit < 1 || limit > 200:
-		return nil, api.Errorf(api.CodeInvalidParams, "limit must be 1 to 200")
+	limit, err := pageLimit(p.Limit)
+	if err != nil {
+		return nil, err
 	}
 	es, more, err := s.store.Entries(ctx, p.Before, limit)
 	if err != nil {
