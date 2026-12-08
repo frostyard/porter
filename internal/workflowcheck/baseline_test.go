@@ -213,6 +213,99 @@ func correctionProblems(line string) []string {
 	return problems
 }
 
+// goModToolchainProblems returns the reasons src has a separate toolchain
+// directive: go.mod's go directive is the sole Go pin, so a second pin drifts
+// even when its version matches. Go checks the rest of the module syntax.
+func goModToolchainProblems(src string) []string {
+	var problems []string
+	inBlock := false
+	for i, line := range strings.Split(src, "\n") {
+		text, _, _ := strings.Cut(line, "//")
+		text = strings.TrimSpace(text)
+		if text == "" {
+			continue
+		}
+		if inBlock {
+			if strings.HasPrefix(text, ")") {
+				inBlock = false
+			}
+			continue
+		}
+		fields := strings.Fields(text)
+		switch fields[0] {
+		case "toolchain":
+			value := strings.Join(fields[1:], " ")
+			if value == "" {
+				value = "with no version"
+			}
+			problems = append(problems, fmt.Sprintf("line %d: a separate toolchain directive (%s) pins Go again; the go directive is the sole Go pin, so remove it and set that version there", i+1, value))
+		}
+		if opensBlock(text) {
+			inBlock = true
+		}
+	}
+	return problems
+}
+
+// opensBlock reports whether text opens a directive block, as in require( or
+// require (. A quoted local path that ends with ( is not an opener.
+func opensBlock(text string) bool {
+	verb, ok := strings.CutSuffix(text, "(")
+	return ok && len(strings.Fields(verb)) == 1
+}
+
+// TestGoModGoPin guards the Go pin of frostyard/core ADR-0043: go.mod's go
+// directive is the sole Go pin, so a separate toolchain directive is a second
+// pin that drifts, even when its version matches.
+func TestGoModGoPin(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
+	if err != nil {
+		t.Fatalf("go.mod: %v", err)
+	}
+	for _, problem := range goModToolchainProblems(string(data)) {
+		t.Errorf("go.mod: %s", problem)
+	}
+}
+
+// TestGoModGoPinProblems checks the guard on the shapes a go.mod can hold,
+// including a matching toolchain duplicate and tokens that only look like a
+// directive.
+func TestGoModGoPinProblems(t *testing.T) {
+	const module = "module example.com/porter\n\n"
+	for _, tc := range []struct {
+		name string
+		src  string
+		want string // a substring of the 1 problem the case must give; "" for a valid file
+	}{
+		{"the current single pin", module + "go 1.27.4\n", ""},
+		{"a matching toolchain duplicate", module + "go 1.27.4\n\ntoolchain go1.27.4\n", "toolchain directive"},
+		{"a newer toolchain", module + "go 1.27.0\n\ntoolchain go1.27.4\n", "toolchain directive"},
+		{"a line comment that mentions toolchain", module + "go 1.27.4\n\n// toolchain go1.27.4\n", ""},
+		{"a trailing comment on a toolchain line", module + "go 1.27.4\n\ntoolchain go1.27.4 // duplicate\n", "toolchain directive"},
+		{"a module path that holds toolchain", module + "go 1.27.4\n\nrequire example.com/toolchain v1.0.0\n", ""},
+		{"a quoted local replace path that holds //", module + "go 1.27.0\n\nreplace example.com/foo => \"./(//dir\"\n", ""},
+		{"a toolchain after a quoted local replace path", module + "go 1.27.0\n\nreplace example.com/foo => \"./(//dir\"\n\ntoolchain go1.27.4\n", "toolchain directive"},
+		{"a require block line that starts with toolchain", module + "go 1.27.4\n\nrequire (\n\ttoolchain v1.0.0 // a made-up path\n)\n", ""},
+		{"a toolchain line after a require block", module + "go 1.27.4\n\nrequire (\n\texample.com/x v1.0.0\n)\n\ntoolchain go1.27.4\n", "toolchain directive"},
+		{"a toolchain directive without a version", module + "go 1.27.4\n\ntoolchain\n", "toolchain directive"},
+	} {
+		problems := goModToolchainProblems(tc.src)
+		if tc.want == "" {
+			if len(problems) > 0 {
+				t.Errorf("%s: goModToolchainProblems = %v, want none", tc.name, problems)
+			}
+			continue
+		}
+		if len(problems) != 1 {
+			t.Errorf("%s: goModToolchainProblems = %v, want 1 problem containing %q", tc.name, problems, tc.want)
+			continue
+		}
+		if !strings.Contains(problems[0], tc.want) {
+			t.Errorf("%s: goModToolchainProblems = %q, want it to contain %q", tc.name, problems[0], tc.want)
+		}
+	}
+}
+
 // TestCorrectionProblems checks the content rules of row B2 on the cases
 // frostyard/core scripts/check-corrections.mjs names.
 func TestCorrectionProblems(t *testing.T) {
