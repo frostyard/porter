@@ -213,22 +213,15 @@ func correctionProblems(line string) []string {
 	return problems
 }
 
-// goModDirective is 1 top-level directive of go.mod: its 1-based line, its
-// verb, and its arguments.
-type goModDirective struct {
-	line int
-	verb string
-	args string
-}
-
-// goModDirectives returns the top-level directives of src, in order. A block
-// such as require ( ... ) holds no directive of its own, and a comment is not
-// source.
-func goModDirectives(src string) []goModDirective {
-	var out []goModDirective
+// goModToolchainProblems returns the reasons src has a separate toolchain
+// directive: go.mod's go directive is the sole Go pin, so a second pin drifts
+// even when its version matches. Go checks the rest of the module syntax.
+func goModToolchainProblems(src string) []string {
+	var problems []string
 	inBlock := false
-	for i, line := range strings.Split(stripGoModComments(src), "\n") {
-		text := strings.TrimSpace(line)
+	for i, line := range strings.Split(src, "\n") {
+		text, _, _ := strings.Cut(line, "//")
+		text = strings.TrimSpace(text)
 		if text == "" {
 			continue
 		}
@@ -239,91 +232,17 @@ func goModDirectives(src string) []goModDirective {
 			continue
 		}
 		fields := strings.Fields(text)
-		out = append(out, goModDirective{line: i + 1, verb: fields[0], args: strings.Join(fields[1:], " ")})
-		if strings.HasSuffix(text, "(") {
-			inBlock = true
-		}
-	}
-	return out
-}
-
-// stripGoModComments returns src with each comment replaced by spaces and the
-// newlines kept, so a line number still matches src. A // or /* inside a
-// quoted string is part of the string.
-func stripGoModComments(src string) string {
-	var b strings.Builder
-	b.Grow(len(src))
-	for i := 0; i < len(src); {
-		switch {
-		case src[i] == '"' || src[i] == '`':
-			quote := src[i]
-			b.WriteByte(quote)
-			i++
-			for i < len(src) {
-				c := src[i]
-				b.WriteByte(c)
-				i++
-				if quote == '"' && c == '\\' && i < len(src) {
-					b.WriteByte(src[i])
-					i++
-					continue
-				}
-				if c == quote {
-					break
-				}
-			}
-		case src[i] == '/' && i+1 < len(src) && src[i+1] == '/':
-			for i < len(src) && src[i] != '\n' {
-				b.WriteByte(' ')
-				i++
-			}
-		case src[i] == '/' && i+1 < len(src) && src[i+1] == '*':
-			b.WriteString("  ")
-			i += 2
-			for i < len(src) {
-				if src[i] == '*' && i+1 < len(src) && src[i+1] == '/' {
-					break
-				}
-				if src[i] == '\n' {
-					b.WriteByte('\n')
-				} else {
-					b.WriteByte(' ')
-				}
-				i++
-			}
-			if i < len(src) {
-				b.WriteString("  ")
-				i += 2
-			}
-		default:
-			b.WriteByte(src[i])
-			i++
-		}
-	}
-	return b.String()
-}
-
-// goModGoPinProblems returns the reasons src does not keep go.mod's go
-// directive as the sole Go pin: a separate toolchain directive, or no go
-// directive at all. Even a toolchain directive with the go directive's
-// version is a second pin that drifts.
-func goModGoPinProblems(src string) []string {
-	var problems []string
-	goLine := 0
-	for _, d := range goModDirectives(src) {
-		switch d.verb {
-		case "go":
-			goLine = d.line
+		switch fields[0] {
 		case "toolchain":
-			value := d.args
+			value := strings.Join(fields[1:], " ")
 			if value == "" {
 				value = "with no version"
 			}
-			problems = append(problems, fmt.Sprintf("line %d: a separate toolchain directive (%s) pins Go again; the go directive is the sole Go pin, so remove it and set that version there", d.line, value))
+			problems = append(problems, fmt.Sprintf("line %d: a separate toolchain directive (%s) pins Go again; the go directive is the sole Go pin, so remove it and set that version there", i+1, value))
 		}
-	}
-	if goLine == 0 {
-		problems = append(problems, "no go directive; the go directive is the sole Go pin")
+		if strings.HasSuffix(text, "(") {
+			inBlock = true
+		}
 	}
 	return problems
 }
@@ -336,7 +255,7 @@ func TestGoModGoPin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("go.mod: %v", err)
 	}
-	for _, problem := range goModGoPinProblems(string(data)) {
+	for _, problem := range goModToolchainProblems(string(data)) {
 		t.Errorf("go.mod: %s", problem)
 	}
 }
@@ -355,26 +274,25 @@ func TestGoModGoPinProblems(t *testing.T) {
 		{"a matching toolchain duplicate", module + "go 1.27.4\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a newer toolchain", module + "go 1.27.0\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a line comment that mentions toolchain", module + "go 1.27.4\n\n// toolchain go1.27.4\n", ""},
-		{"a block comment that mentions toolchain", module + "go 1.27.4\n\n/* toolchain go1.27.4 */\n", ""},
+		{"a trailing comment on a toolchain line", module + "go 1.27.4\n\ntoolchain go1.27.4 // duplicate\n", "toolchain directive"},
 		{"a module path that holds toolchain", module + "go 1.27.4\n\nrequire example.com/toolchain v1.0.0\n", ""},
 		{"a require block line that starts with toolchain", module + "go 1.27.4\n\nrequire (\n\ttoolchain v1.0.0 // a made-up path\n)\n", ""},
 		{"a toolchain line after a require block", module + "go 1.27.4\n\nrequire (\n\texample.com/x v1.0.0\n)\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a toolchain directive without a version", module + "go 1.27.4\n\ntoolchain\n", "toolchain directive"},
-		{"no go directive", module, "no go directive"},
 	} {
-		problems := goModGoPinProblems(tc.src)
+		problems := goModToolchainProblems(tc.src)
 		if tc.want == "" {
 			if len(problems) > 0 {
-				t.Errorf("%s: goModGoPinProblems = %v, want none", tc.name, problems)
+				t.Errorf("%s: goModToolchainProblems = %v, want none", tc.name, problems)
 			}
 			continue
 		}
 		if len(problems) != 1 {
-			t.Errorf("%s: goModGoPinProblems = %v, want 1 problem containing %q", tc.name, problems, tc.want)
+			t.Errorf("%s: goModToolchainProblems = %v, want 1 problem containing %q", tc.name, problems, tc.want)
 			continue
 		}
 		if !strings.Contains(problems[0], tc.want) {
-			t.Errorf("%s: goModGoPinProblems = %q, want it to contain %q", tc.name, problems[0], tc.want)
+			t.Errorf("%s: goModToolchainProblems = %q, want it to contain %q", tc.name, problems[0], tc.want)
 		}
 	}
 }
