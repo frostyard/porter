@@ -240,11 +240,18 @@ func goModToolchainProblems(src string) []string {
 			}
 			problems = append(problems, fmt.Sprintf("line %d: a separate toolchain directive (%s) pins Go again; the go directive is the sole Go pin, so remove it and set that version there", i+1, value))
 		}
-		if strings.HasSuffix(text, "(") {
+		if opensBlock(text) {
 			inBlock = true
 		}
 	}
 	return problems
+}
+
+// opensBlock reports whether text opens a directive block, as in require( or
+// require (. A quoted local path that ends with ( is not an opener.
+func opensBlock(text string) bool {
+	verb, ok := strings.CutSuffix(text, "(")
+	return ok && len(strings.Fields(verb)) == 1
 }
 
 // TestGoModGoPin guards the Go pin of frostyard/core ADR-0043: go.mod's go
@@ -276,6 +283,8 @@ func TestGoModGoPinProblems(t *testing.T) {
 		{"a line comment that mentions toolchain", module + "go 1.27.4\n\n// toolchain go1.27.4\n", ""},
 		{"a trailing comment on a toolchain line", module + "go 1.27.4\n\ntoolchain go1.27.4 // duplicate\n", "toolchain directive"},
 		{"a module path that holds toolchain", module + "go 1.27.4\n\nrequire example.com/toolchain v1.0.0\n", ""},
+		{"a quoted local replace path that holds //", module + "go 1.27.0\n\nreplace example.com/foo => \"./(//dir\"\n", ""},
+		{"a toolchain after a quoted local replace path", module + "go 1.27.0\n\nreplace example.com/foo => \"./(//dir\"\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a require block line that starts with toolchain", module + "go 1.27.4\n\nrequire (\n\ttoolchain v1.0.0 // a made-up path\n)\n", ""},
 		{"a toolchain line after a require block", module + "go 1.27.4\n\nrequire (\n\texample.com/x v1.0.0\n)\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a toolchain directive without a version", module + "go 1.27.4\n\ntoolchain\n", "toolchain directive"},
