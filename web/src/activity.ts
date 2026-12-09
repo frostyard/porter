@@ -6,6 +6,7 @@
 import { type ActivityAPI, Code, type Entry, type EntryList, errorCode, type Routine, type Turn } from "./api";
 import { type CardHost, lodgeLink, renderCard, sameCard } from "./cards";
 import { el, reconcile } from "./dom";
+import { errorMessage } from "./errors";
 import { timeEl } from "./time";
 
 export interface ActivityState {
@@ -98,10 +99,6 @@ interface RunState {
   error?: boolean;
 }
 
-function message(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : String(err);
-}
-
 export class ActivityView {
   readonly el: HTMLElement;
   #api: ActivityAPI;
@@ -159,7 +156,7 @@ export class ActivityView {
       this.#routinesError = null;
     } catch (err) {
       if (seq !== this.#routinesSeq || errorCode(err) === Code.disconnected) return;
-      this.#routinesError = `Couldn't load the routines: ${message(err)}`;
+      this.#routinesError = `Couldn't load the routines: ${errorMessage(err)}`;
     }
     this.#renderRoutines();
   }
@@ -184,7 +181,7 @@ export class ActivityView {
       this.#entriesError = null;
     } catch (err) {
       if (errorCode(err) === Code.disconnected) return;
-      this.#entriesError = `Couldn't load the activity: ${message(err)}`;
+      this.#entriesError = `Couldn't load the activity: ${errorMessage(err)}`;
     }
     this.#renderEntries();
   }
@@ -198,7 +195,7 @@ export class ActivityView {
       this.#state = olderEntries(this.#state, await this.#api.list({ before: last.id, limit: PAGE }));
       this.#entriesError = null;
     } catch (err) {
-      this.#entriesError = `Couldn't load older activity: ${message(err)}`;
+      this.#entriesError = `Couldn't load older activity: ${errorMessage(err)}`;
     } finally {
       this.#loadingMore = false;
     }
@@ -223,7 +220,7 @@ export class ActivityView {
         return;
       }
       const conflict = errorCode(err) === Code.conflict;
-      this.#runState.set(name, { note: conflict ? "It is already running." : `Couldn't run it: ${message(err)}`, error: !conflict });
+      this.#runState.set(name, { note: conflict ? "It is already running." : `Couldn't run it: ${errorMessage(err)}`, error: !conflict });
     }
     await this.refreshRoutines();
   }

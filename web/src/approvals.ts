@@ -6,6 +6,7 @@
 import { type Card, Code, errorCode, type ThreadAPI, type Turn, type TurnList } from "./api";
 import { type CardHost, renderCard, sameCard } from "./cards";
 import { el, reconcile } from "./dom";
+import { errorMessage } from "./errors";
 import { timeEl } from "./time";
 
 export interface PendingState {
@@ -53,10 +54,6 @@ export function settleCard(s: PendingState, cardID: string, patch: Partial<Omit<
 /** pendingCount is how many cards wait. */
 export function pendingCount(s: PendingState): number {
   return s.turns.reduce((n, t) => n + t.cards.filter(waiting).length, 0);
-}
-
-function message(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : String(err);
 }
 
 interface Item {
@@ -111,7 +108,7 @@ export class ApprovalsView {
       this.#error = null;
     } catch (err) {
       if (seq !== this.#seq || errorCode(err) === Code.disconnected) return;
-      this.#error = `Couldn't load what's waiting: ${message(err)}`;
+      this.#error = `Couldn't load what's waiting: ${errorMessage(err)}`;
     } finally {
       if (seq === this.#seq) this.#buffer = null;
     }
