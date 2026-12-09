@@ -144,6 +144,37 @@ describe("the input", () => {
   });
 });
 
+describe("when the thread does not load", () => {
+  it("shows the message of the error", async () => {
+    const { app, root, transport } = make();
+    transport.on("thread.list", () => {
+      throw new Error("boom");
+    });
+    await app.connected();
+    const note = root.querySelector(".note") as HTMLElement;
+    expect(note.textContent).toBe("Couldn't load the thread: boom");
+    expect(note.className).toBe("note error");
+  });
+
+  it("shows an error with no message as the error itself", async () => {
+    const { app, root, transport } = make();
+    transport.on("thread.list", () => {
+      throw new Error("");
+    });
+    await app.connected();
+    expect(root.querySelector(".note")?.textContent).toBe("Couldn't load the thread: Error");
+  });
+
+  it("shows a value that is not an Error as its text", async () => {
+    const { app, root, transport } = make();
+    transport.on("thread.list", () => {
+      throw null;
+    });
+    await app.connected();
+    expect(root.querySelector(".note")?.textContent).toBe("Couldn't load the thread: null");
+  });
+});
+
 describe("ask", () => {
   it("fills the input and sends at once, with that context", async () => {
     const { app, transport, input } = make();

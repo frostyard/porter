@@ -163,6 +163,26 @@ describe("Activity", () => {
     expect(q(root, ".view.activity .view-note.error").textContent).toBe("Couldn't load the routines: boom");
   });
 
+  it("shows an error with no message as the error itself", async () => {
+    const { root, transport, app } = await setup({ routines: [] });
+    transport.on("activity.routines", () => {
+      throw new Error("");
+    });
+    app.event({ event: "activity", data: entry(9) });
+    await flush();
+    expect(q(root, ".view.activity .view-note.error").textContent).toBe("Couldn't load the routines: Error");
+  });
+
+  it("shows a value that is not an Error as its text", async () => {
+    const { root, transport, app } = await setup({ routines: [] });
+    transport.on("activity.routines", () => {
+      throw "mail is down";
+    });
+    app.event({ event: "activity", data: entry(9) });
+    await flush();
+    expect(q(root, ".view.activity .view-note.error").textContent).toBe("Couldn't load the routines: mail is down");
+  });
+
   it("lists the entries newest first: time, routine, kind, text, link and read-only cards", async () => {
     const { root, open } = await setup();
     const rows = [...root.querySelectorAll<HTMLElement>(".entry")];

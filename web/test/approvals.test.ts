@@ -131,6 +131,22 @@ describe("Approvals", () => {
     await connected;
     expect(q(view(root), ".view-note.error").textContent).toBe("Couldn't load what's waiting: boom");
   });
+
+  it("shows an error with no message as the error itself", async () => {
+    const { root, connected } = await setup(() => {
+      throw new Error("");
+    });
+    await connected;
+    expect(q(view(root), ".view-note.error").textContent).toBe("Couldn't load what's waiting: Error");
+  });
+
+  it("shows a value that is not an Error as its text", async () => {
+    const { root, connected } = await setup(() => {
+      throw 42;
+    });
+    await connected;
+    expect(q(view(root), ".view-note.error").textContent).toBe("Couldn't load what's waiting: 42");
+  });
 });
 
 describe("the Approvals reducer", () => {
