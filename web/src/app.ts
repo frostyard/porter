@@ -21,6 +21,7 @@ import {
 import { ApprovalsView } from "./approvals";
 import { type CardHost, renderCard, sameCard } from "./cards";
 import { el, icon, reconcile } from "./dom";
+import { errorMessage } from "./errors";
 import { type LinkOpener, markdownText, renderMarkdown } from "./markdown";
 import {
   applyEvent,
@@ -363,7 +364,7 @@ export class App {
       this.#render();
       await this.#fill();
     } catch (err) {
-      if (errorCode(err) !== Code.disconnected) this.#setNote({ kind: "error", text: `Couldn't load the thread: ${message(err)}` });
+      if (errorCode(err) !== Code.disconnected) this.#setNote({ kind: "error", text: `Couldn't load the thread: ${errorMessage(err)}` });
       return;
     }
     const ask = this.#pendingAsk;
@@ -500,7 +501,7 @@ export class App {
       this.#setNote(
         conflict
           ? { kind: "busy", text: "Porter is still replying. Your message is still here; send it when the reply is done." }
-          : { kind: "error", text: errorCode(err) === Code.disconnected ? "Not connected. Your message is still here." : `Couldn't send: ${message(err)}` },
+          : { kind: "error", text: errorCode(err) === Code.disconnected ? "Not connected. Your message is still here." : `Couldn't send: ${errorMessage(err)}` },
       );
     }
     this.#render();
@@ -723,7 +724,7 @@ export class App {
       this.#showResults(found.turns, q);
     } catch (err) {
       if (seq !== this.#searchSeq) return;
-      results.replaceChildren(el("div", "results-empty", `Search failed: ${message(err)}`));
+      results.replaceChildren(el("div", "results-empty", `Search failed: ${errorMessage(err)}`));
       results.hidden = false;
     }
   }
@@ -856,10 +857,6 @@ export class App {
     chip.title = `${c.app}: ${c.title || c.ref}`;
     chip.hidden = false;
   }
-}
-
-function message(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : String(err);
 }
 
 /** snippet is a short line of a turn's text, around the first query term it finds. */
