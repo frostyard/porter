@@ -13,7 +13,7 @@
   "dependencies": {
     "@frostyard/frostui": "github:frostyard/frostui#suite/v0.8.0&path:suite/web",
     "@frostyard/lodge-client": "github:frostyard/lodge#client/v0.3.2&path:client",
-    "marked": "18.3.0"
+    "marked": "18.4.0"
   },
   "devDependencies": {
     "happy-dom": "21.0.4",
