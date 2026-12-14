@@ -2,3 +2,6 @@
 # without this pnpm puts it beside the project, in the host's home.
 storeDir: /var/tmp/lodge/pnpm-store
 packageImportMethod: copy
+overrides:
+  # ws 8.23.2+ fixes GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr.
+  ws: ">=8.23.2 <9"

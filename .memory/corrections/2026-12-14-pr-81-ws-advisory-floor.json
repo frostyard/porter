@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-14",
+  "scope": "dependencies",
+  "correction": "a security update takes a version that fixes every published advisory, including ones only on the upstream project's advisory page; a preference for older releases does not override that.",
+  "evidence": "frostyard/porter#81, cross-review of head 7956fb5, blocking finding: ws 8.23.1 is covered by GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (>=8.0.0 <8.23.2), published 2026-12-09 and not listed by pnpm audit",
+  "promoted_to": "web/pnpm-workspace.yaml"
+}
