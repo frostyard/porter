@@ -146,6 +146,8 @@ The repository follows core's baseline (frostyard/core ADR-0071, its spec
 verify` when one of these files breaks:
 
 - The instruction symlinks above (B1). Edit `AGENTS.md`, never a link.
+- `go.mod` (core ADR-0043): its `go` directive is the sole Go pin, with no
+  separate `toolchain` directive.
 - `.memory/corrections/` (B2, core ADR-0081): 1 file for each correction
   record, named `<date>-<slug>.json` (from a PR: `<date>-pr-<N>-<words>.json`),
   with exactly `date`, `scope`, `correction`, `evidence` and `promoted_to`, in

@@ -287,6 +287,10 @@ func TestGoModGoPinProblems(t *testing.T) {
 		{"a toolchain after a quoted local replace path", module + "go 1.27.0\n\nreplace example.com/foo => \"./(//dir\"\n\ntoolchain go1.27.4\n", "toolchain directive"},
 		{"a require block line that starts with toolchain", module + "go 1.27.4\n\nrequire (\n\ttoolchain v1.0.0 // a made-up path\n)\n", ""},
 		{"a toolchain line after a require block", module + "go 1.27.4\n\nrequire (\n\texample.com/x v1.0.0\n)\n\ntoolchain go1.27.4\n", "toolchain directive"},
+		{"a toolchain default", module + "go 1.27.4\n\ntoolchain default\n", "toolchain directive (default)"},
+		{"a toolchain after an indented block-closing parenthesis", module + "go 1.27.4\n\nrequire (\n\texample.com/x v1.0.0\n\t)\ntoolchain go1.27.4\n", "toolchain directive (go1.27.4)"},
+		{"a quoted ignore path that holds ( and //", module + "go 1.27.4\n\nignore \"./x(//y\"\n", ""},
+		{"a toolchain after a quoted ignore path that holds ( and //", module + "go 1.27.4\n\nignore \"./x(//y\"\n\ntoolchain go1.27.4\n", "toolchain directive (go1.27.4)"},
 		{"a toolchain directive without a version", module + "go 1.27.4\n\ntoolchain\n", "toolchain directive"},
 	} {
 		problems := goModToolchainProblems(tc.src)
